@@ -301,6 +301,25 @@ def test_split_cells_emoji(text, split, result):
 
 
 @pytest.mark.parametrize(
+    "text,cut,left,right",
+    [
+        ("e\u0301x", 1, "e\u0301", "x"),
+        ("a\u200bb", 1, "a\u200b", "b"),
+        ("👩\u200d🔧x", 2, "👩\u200d🔧", "x"),
+        ("👩\u200d🔧x", 1, " ", " x"),
+        ("⬇\ufe0fx", 1, " ", " x"),
+        ("\u200b", 1, "\u200b", ""),
+    ],
+)
+def test_split_cells_zero_width(text: str, cut: int, left: str, right: str) -> None:
+    style = Style(bold=True)
+    assert Segment(text, style).split_cells(cut) == (
+        Segment(left, style),
+        Segment(right, style),
+    )
+
+
+@pytest.mark.parametrize(
     "segment",
     [
         Segment("早乙女リリエル (CV: 徳井青）"),

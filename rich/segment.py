@@ -8,8 +8,8 @@ from .cells import (
     _is_single_cell_widths,
     cached_cell_len,
     cell_len,
-    get_character_cell_size,
     set_cell_size,
+    split_text,
 )
 from .repr import Result, rich_repr
 from .style import Style
@@ -106,38 +106,11 @@ class Segment(NamedTuple):
             A tuple of two segments.
         """
         text, style, control = segment
-        _Segment = Segment
-        cell_length = segment.cell_length
-        if cut >= cell_length:
-            return segment, _Segment("", style, control)
+        if cut >= segment.cell_length:
+            return segment, Segment("", style, control)
 
-        cell_size = get_character_cell_size
-
-        pos = int((cut / cell_length) * len(text))
-
-        while True:
-            before = text[:pos]
-            cell_pos = cell_len(before)
-            out_by = cell_pos - cut
-            if not out_by:
-                return (
-                    _Segment(before, style, control),
-                    _Segment(text[pos:], style, control),
-                )
-            if out_by == -1 and cell_size(text[pos]) == 2:
-                return (
-                    _Segment(text[:pos] + " ", style, control),
-                    _Segment(" " + text[pos + 1 :], style, control),
-                )
-            if out_by == +1 and cell_size(text[pos - 1]) == 2:
-                return (
-                    _Segment(text[: pos - 1] + " ", style, control),
-                    _Segment(" " + text[pos:], style, control),
-                )
-            if cell_pos < cut:
-                pos += 1
-            else:
-                pos -= 1
+        left, right = split_text(text, cut)
+        return Segment(left, style, control), Segment(right, style, control)
 
     def split_cells(self, cut: int) -> tuple["Segment", "Segment"]:
         """Split segment in to two segments at the specified column.
