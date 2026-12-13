@@ -677,6 +677,48 @@ def test_wrap_tabs():
     assert str(lines[1]) == "bar "
 
 
+@pytest.mark.parametrize(
+    "width,expected_lines",
+    [(4, ["你好", "", "世界"]), (2, ["你", "好", "", "世", "界"])],
+)
+def test_wrap_tabs_zero(width, expected_lines):
+    text = Text.from_markup("[bold]\t你\t好[/bold]\n\n[green]\t世\t界\t[/green]")
+    text.tab_size = 4
+    original = text.copy()
+    console = Console(file=StringIO(), tab_size=8)
+
+    lines = text.wrap(console, width, tab_size=0)
+
+    assert [line.plain for line in lines] == expected_lines
+    for line in lines:
+        expected_style = (
+            Style(bold=True)
+            if line.plain in ("你", "好", "你好")
+            else Style(color="green")
+        )
+        assert all(
+            line.get_style_at_offset(console, offset) == expected_style
+            for offset in range(len(line))
+        )
+    assert text == original
+
+
+@pytest.mark.parametrize(
+    "text_tab_size,console_tab_size,expected",
+    [
+        (0, 8, "ab\n"),
+        (None, 0, "ab\n"),
+        (None, 4, "a   b\n"),
+        (4, 0, "a   b\n"),
+        (None, 8, "a       b\n"),
+    ],
+)
+def test_render_tab_size(text_tab_size, console_tab_size, expected):
+    text = Text("a\tb", tab_size=text_tab_size)
+    console = Console(file=StringIO(), width=20, tab_size=console_tab_size)
+    assert "".join(segment.text for segment in console.render(text)) == expected
+
+
 def test_render():
     console = Console(width=15, record=True)
     text = Text.from_markup(
@@ -745,6 +787,57 @@ def test_tabs_to_spaces():
     text.expand_tabs()
     assert text.plain == "No Tabs"
     assert text.style == "bold"
+
+
+@pytest.mark.parametrize(
+    "content", ["", "No Tabs", "\t", "\tfoo\t\tbar\t", "\t你\t好\n\n\t世\t界\t\n"]
+)
+def test_expand_tabs_zero(content):
+    text = Text(content)
+    text.expand_tabs(0)
+    assert text.plain == content.expandtabs(0)
+    assert len(text) == len(text.plain)
+
+
+@pytest.mark.parametrize(
+    "text_tab_size,tab_size,expected",
+    [
+        (None, None, "a       b"),
+        (4, 0, "ab"),
+        (0, None, "ab"),
+        (0, 4, "a   b"),
+    ],
+)
+def test_expand_tabs_tab_size(text_tab_size, tab_size, expected):
+    text = Text("a\tb", tab_size=text_tab_size)
+    text.expand_tabs(tab_size)
+    assert text.plain == expected
+
+
+@pytest.mark.parametrize(
+    "markup,expected_text,expected_styles",
+    [
+        ("[red]\t[/red]", "", []),
+        ("[bold]foo\tbar[/bold]", "foobar", ["bold"] * 6),
+        (
+            "[red]\t[/red][bold]你\t好[/bold]\n[green]世\t界[/green]",
+            "你好\n世界",
+            ["bold", "bold", "", "green", "green"],
+        ),
+    ],
+)
+def test_expand_tabs_zero_spans(markup, expected_text, expected_styles):
+    text = Text.from_markup(markup, style="italic")
+    text.expand_tabs(0)
+    console = Console(file=StringIO())
+    assert text.plain == expected_text
+    assert len(text) == len(expected_text)
+    assert text.style == "italic"
+    assert all(0 <= span.start <= span.end <= len(text) for span in text.spans)
+    assert all(span.style != "red" for span in text.spans)
+    assert [
+        text.get_style_at_offset(console, offset) for offset in range(len(text))
+    ] == [Style(italic=True) + console.get_style(style) for style in expected_styles]
 
 
 @pytest.mark.parametrize(

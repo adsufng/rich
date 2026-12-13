@@ -686,7 +686,7 @@ class Text(JupyterMixin):
             options.max_width,
             justify=justify,
             overflow=overflow,
-            tab_size=tab_size or 8,
+            tab_size=tab_size,
             no_wrap=pick_bool(self.no_wrap, options.no_wrap, False),
         )
         all_lines = Text("\n").join(lines)
@@ -806,7 +806,8 @@ class Text(JupyterMixin):
         """Converts tabs to spaces.
 
         Args:
-            tab_size (int, optional): Size of tabs. Defaults to 8.
+            tab_size (int, optional): Size of tabs. A size of 0 removes tabs.
+                Defaults to the text's tab size, or 8 if not set.
 
         """
         if "\t" not in self.plain:
@@ -827,13 +828,16 @@ class Text(JupyterMixin):
                 parts = line.split("\t", include_separator=True)
                 for part in parts:
                     if part.plain.endswith("\t"):
-                        part._text[-1] = part._text[-1][:-1] + " "
-                        cell_position += part.cell_len
-                        tab_remainder = cell_position % tab_size
-                        if tab_remainder:
-                            spaces = tab_size - tab_remainder
-                            part.extend_style(spaces)
-                            cell_position += spaces
+                        if tab_size == 0:
+                            part.right_crop(1)
+                        else:
+                            part._text[-1] = part._text[-1][:-1] + " "
+                            cell_position += part.cell_len
+                            tab_remainder = cell_position % tab_size
+                            if tab_remainder:
+                                spaces = tab_size - tab_remainder
+                                part.extend_style(spaces)
+                                cell_position += spaces
                     else:
                         cell_position += part.cell_len
                     append(part)

@@ -191,6 +191,14 @@ def test_print() -> None:
     assert console.file.getvalue() == "foo\n"
 
 
+@pytest.mark.parametrize("as_text", [False, True])
+def test_print_tab_size_zero(as_text) -> None:
+    content = "\t你\t好\n\n\t世\t界\t"
+    console = Console(file=io.StringIO(), width=20, tab_size=0)
+    console.print(Text(content) if as_text else content)
+    assert console.file.getvalue() == "你好\n\n世界\n"
+
+
 def test_print_empty_with_end() -> None:
     console = Console(file=io.StringIO(), color_system="truecolor")
     console.print(end="!")
