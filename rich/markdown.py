@@ -451,15 +451,18 @@ class ImageItem(TextElement):
         self.text = Text(justify="left")
         super().on_enter(context)
 
-    def __rich_console__(
-        self, console: Console, options: ConsoleOptions
-    ) -> RenderResult:
+    def get_text(self) -> Text:
+        """Get the inline image placeholder."""
         link_style = Style(link=self.link or self.destination or None)
         title = self.text or Text(self.destination.strip("/").rsplit("/", 1)[-1])
         if self.hyperlinks:
             title.stylize(link_style)
-        text = Text.assemble("🌆 ", title, " ", end="")
-        yield text
+        return Text.assemble("🌆 ", title, " ", end="")
+
+    def __rich_console__(
+        self, console: Console, options: ConsoleOptions
+    ) -> RenderResult:
+        yield self.get_text()
 
 
 class MarkdownContext:
@@ -688,6 +691,11 @@ class Markdown(JupyterMixin):
                     text = token.content
                     if text is not None:
                         element.on_text(context, text)
+                    if isinstance(element, ImageItem) and context.stack:
+                        # Keep the placeholder in the surrounding inline text.
+                        element.on_leave(context)
+                        context.stack.top.on_text(context, element.get_text())
+                        continue
 
                     should_render = (
                         not context.stack
