@@ -488,7 +488,7 @@ class Style:
         style._set_attributes = self._set_attributes
         style._link = self._link
         style._link_id = f"{next(_id_generator)}" if self._link else ""
-        style._null = False
+        style._null = not (self._set_attributes or self._link)
         style._meta = None
         style._hash = None
         return style
@@ -652,11 +652,11 @@ class Style:
         Returns:
             Style: New style object.
         """
-        if self._null:
+        if not (self._set_attributes or self._color or self._bgcolor):
             return NULL_STYLE
         style: Style = self.__new__(Style)
         style._ansi = self._ansi
-        style._style_definition = self._style_definition
+        style._style_definition = None
         style._color = self._color
         style._bgcolor = self._bgcolor
         style._attributes = self._attributes
@@ -679,7 +679,7 @@ class Style:
         """
         style: Style = self.__new__(Style)
         style._ansi = self._ansi
-        style._style_definition = self._style_definition
+        style._style_definition = None
         style._color = self._color
         style._bgcolor = self._bgcolor
         style._attributes = self._attributes
@@ -687,7 +687,9 @@ class Style:
         style._link = link
         style._link_id = f"{next(_id_generator)}" if link else ""
         style._hash = None
-        style._null = False
+        style._null = not (
+            link or self._set_attributes or self._color or self._bgcolor or self.meta
+        )
         style._meta = self._meta
         return style
 

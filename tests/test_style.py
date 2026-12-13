@@ -170,6 +170,48 @@ def test_add():
     assert Style(color="red") + None == Style(color="red")
 
 
+@pytest.mark.parametrize(
+    "style",
+    [
+        Style(color="red", bgcolor="blue").without_color,
+        Style(link="foo").update_link(None),
+        Style(meta={"foo": "bar"}).clear_meta_and_links(),
+    ],
+)
+def test_add_empty_style(style):
+    """An empty result must stay false regardless of which sum was cached first."""
+    empty = Style()
+    assert style == empty
+    for first, second in ((style, empty), (empty, style)):
+        Style._add.cache_clear()
+        assert not (empty + first)
+        assert not (empty + second)
+    assert not style
+
+
+def test_remove_link_from_cached_style_definition():
+    style = Style(link="foo")
+    assert str(style) == "link foo"
+    assert str(style.update_link(None)) == "none"
+    assert str(style.clear_meta_and_links()) == "none"
+
+
+def test_update_link_empty_style():
+    style = Style(link="foo", meta={}).update_link(None)
+    assert style == Style(meta={})
+    assert not style
+    style = Style().update_link("")
+    assert style.link == ""
+    assert not style
+
+
+def test_non_empty_style_after_update():
+    assert Style(link="foo", meta={"key": "value"}).update_link(None)
+    assert Style().update_link("foo")
+    assert Style(color="red", bold=False).without_color
+    assert Style(link="foo", bgcolor="blue").clear_meta_and_links()
+
+
 def test_iadd():
     style = Style(color="red")
     style += Style(bold=True)
